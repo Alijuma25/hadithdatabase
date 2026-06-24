@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Hadith Display</title>
+<link href="https://fonts.googleapis.com/css2?family=Scheherazade+New:wght@400;700&family=Amiri:wght@400;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0f0f0f;--panel:#1b1b1b;--border:#2a2a2a;
+  --text:#e0e0e0;--muted:#777;
+  --accent:#3a9d8e;--green:#4caf50;
+  --ar-col:#ffffff;--en-col:#cccccc;
+  --ar-sz:30px;--ar-lh:1.8;--en-sz:22px;--en-lh:1.5;
+  --ar-font:'Scheherazade New',serif;
+}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;font-size:13px;display:flex;flex-direction:column}
+
+#topbar{display:flex;gap:10px;padding:10px;flex-shrink:0;overflow:hidden}
+.pnl{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:12px 14px;overflow:hidden}
+.pnl-title{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:10px}
+
+body.layout-third #pnl-settings,body.layout-asl #pnl-settings{display:none}
+body.layout-third #pnl-sc,body.layout-asl #pnl-sc,body.layout-full-left #pnl-sc{display:none}
+body.layout-asl #topbar{display:none}
+
+/* SETTINGS */
+#pnl-settings{width:280px;flex-shrink:0}
+.lbtns{display:flex;gap:5px;margin-bottom:10px}
+.lbtn{flex:1;padding:5px 4px;background:#252525;border:1px solid var(--border);border-radius:5px;color:var(--muted);font-size:11px;font-family:inherit;cursor:pointer;transition:all .15s}
+.lbtn:hover,.lbtn.on{background:#fff;color:#111;border-color:#fff}
+.ctabs{display:flex;gap:4px;margin-bottom:8px;flex-wrap:wrap}
+.ctab{padding:3px 9px;border-radius:4px;border:1px solid var(--border);background:#252525;color:var(--muted);font-size:11px;cursor:pointer;transition:all .15s;font-family:inherit}
+.ctab:hover,.ctab.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.swatches{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;min-height:30px}
+.sw{width:26px;height:26px;border-radius:50%;border:2px solid transparent;cursor:pointer;transition:transform .15s,border-color .15s}
+.sw:hover{transform:scale(1.2)}
+.sw.on{border-color:#fff}
+hr.dv{border:none;border-top:1px solid var(--border);margin:8px 0}
+.sec{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:7px}
+.sec input{accent-color:var(--accent);cursor:pointer}
+.sec label{cursor:pointer}
+.row{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;font-size:12px;color:var(--muted);gap:8px}
+.row select{background:#252525;border:1px solid var(--border);color:var(--text);border-radius:4px;padding:3px 6px;font-size:11px;font-family:inherit;cursor:pointer}
+.szc{display:flex;align-items:center;gap:4px}
+.szb{width:20px;height:20px;background:#252525;border:1px solid var(--border);border-radius:3px;color:var(--text);cursor:pointer;font-size:13px;display:flex;align-items:center;justify-content:center}
+.szb:hover{border-color:var(--accent);color:var(--accent)}
+.szv{font-size:11px;color:var(--text);min-width:30px;text-align:center}
+.slr{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:12px;color:var(--muted)}
+.slr input[type=range]{flex:1;accent-color:var(--accent);height:3px;cursor:pointer}
+.slv{font-size:11px;color:var(--text);min-width:34px;text-align:right}
+
+/* SELECTOR */
+#pnl-sel{flex:1;min-width:200px;max-width:340px}
+.mtabs{display:flex;gap:4px;margin-bottom:9px}
+.mtab{flex:1;padding:4px 8px;background:#252525;border:1px solid var(--border);border-radius:4px;font-size:11px;color:var(--muted);cursor:pointer;text-align:center;font-family:inherit;transition:all .15s}
+.mtab:hover,.mtab.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.sel{width:100%;background:#252525;border:1px solid var(--border);color:var(--text);border-radius:6px;padding:7px 10px;font-size:13px;font-family:inherit;cursor:pointer;margin-bottom:7px}
+.selpair{display:flex;gap:7px;margin-bottom:7px}
+.selpair select{flex:1;margin-bottom:0}
+.bgo{width:100%;padding:8px;border:none;border-radius:6px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;transition:opacity .15s;margin-bottom:6px}
+.bteal{background:var(--accent);color:#fff}.bteal:hover{opacity:.85}
+.bgreen{background:var(--green);color:#fff}.bgreen:hover{opacity:.85}
+.sin{flex:1;background:#252525;border:1px solid var(--border);color:var(--text);border-radius:6px;padding:7px 10px;font-size:13px;font-family:inherit}
+.sin:focus{outline:none;border-color:var(--accent)}
+.sgo{background:var(--accent);border:none;border-radius:6px;color:#fff;padding:7px 12px;cursor:pointer;font-size:13px}
+.res{max-height:150px;overflow-y:auto;margin-top:4px}
+.ri{padding:6px 8px;border-radius:4px;background:#222;margin-bottom:4px;cursor:pointer;border:1px solid transparent}
+.ri:hover,.ri.on{border-color:var(--accent)}
+.rt{font-size:11px;color:var(--accent);margin-bottom:2px}
+.rb{font-size:11px;color:var(--muted);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.plhd{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:600;color:var(--muted);margin:10px 0 6px}
+.plist{max-height:90px;overflow-y:auto}
+.pli{display:flex;align-items:center;justify-content:space-between;padding:4px 8px;background:#222;border-radius:4px;margin-bottom:3px;font-size:11px;cursor:pointer;border-left:2px solid transparent}
+.pli:hover{background:#2a2a2a}
+.pli.cur{border-left-color:var(--accent)}
+.plrm{background:none;border:none;color:var(--muted);cursor:pointer;font-size:14px;padding:0 2px}
+.plrm:hover{color:#e55}
+
+/* SHORTCUTS */
+#pnl-sc{width:240px;flex-shrink:0}
+.scg{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:7px}
+.scr{display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;font-size:12px}
+.scl{color:var(--muted)}
+.ks{display:flex;gap:2px;align-items:center}
+.k{background:#272727;border:1px solid #444;border-bottom-width:2px;border-radius:3px;padding:2px 5px;font-size:10px;font-weight:600;color:var(--text);font-family:monospace}
+.kp{font-size:10px;color:var(--muted)}
+
+/* DISPLAY */
+#display{flex:1;position:relative;display:flex;flex-direction:column;overflow:hidden;min-height:0}
+.nav{position:absolute;top:50%;transform:translateY(-50%);width:42px;height:42px;border-radius:50%;background:rgba(0,0,0,.5);border:1px solid var(--border);color:var(--text);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:5;transition:all .15s}
+.nav:hover{background:var(--accent);border-color:var(--accent)}
+#nprev{left:14px}#nnext{right:14px}
+.peek{position:absolute;top:50%;transform:translateY(-50%);background:rgba(15,15,15,.95);border:1px solid var(--border);border-radius:7px;padding:8px 12px;max-width:220px;font-size:11px;z-index:4;pointer-events:none;opacity:0;transition:opacity .2s}
+#pprev{left:68px}#pnext{right:68px;text-align:right}
+#nprev:hover~#pprev,#nnext:hover~#pnext{opacity:1}
+.pkn{color:var(--accent);font-weight:600;margin-bottom:2px}
+.pkt{color:var(--muted);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#hwrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:30px 80px;text-align:center;overflow:hidden}
+.hmeta{font-size:12px;color:var(--muted);margin-bottom:14px}
+#har{font-family:var(--ar-font);font-size:var(--ar-sz);line-height:var(--ar-lh);color:var(--ar-col);direction:rtl;margin-bottom:20px;max-width:1000px}
+#hen{font-size:var(--en-sz);line-height:var(--en-lh);color:var(--en-col);max-width:880px}
+.st{text-align:center;color:var(--muted)}.sticon{font-size:32px;margin-bottom:10px}
+.er{color:#e55;font-size:12px;margin-top:6px}
+
+/* BOTTOM BAR */
+#bbar{display:flex;justify-content:space-between;align-items:center;padding:7px 18px;background:var(--panel);border-top:1px solid var(--border);font-size:13px;color:var(--muted);flex-shrink:0}
+
+/* PRESENT */
+#present{display:none;position:fixed;inset:0;background:#000;z-index:999;flex-direction:column;align-items:center;justify-content:center;padding:60px}
+#present.on{display:flex}
+#par{font-family:var(--ar-font);font-size:clamp(28px,4vw,60px);line-height:var(--ar-lh);color:#fff;direction:rtl;text-align:center;margin-bottom:28px;max-width:1200px}
+#pen{font-size:clamp(16px,2vw,30px);line-height:var(--en-lh);color:#bbb;text-align:center;max-width:1100px}
+#pmeta{position:fixed;bottom:20px;font-size:14px;color:#444}
+#pclose{position:fixed;top:16px;right:16px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);color:#fff;border-radius:50%;width:34px;height:34px;font-size:17px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+#pclose:hover{background:rgba(255,255,255,.25)}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#333;border-radius:3px}::-webkit-scrollbar-thumb:hover{background:#555}
+</style>
+</head>
+<body class="layout-full">
+
+<div id="present" tabindex="-1">
+  <button id="pclose" onclick="closePresent()">✕</button>
+  <div id="par"></div><div id="pen"></div><div id="pmeta"></div>
+</div>
+
+<div id="topbar">
+
+  <!-- SETTINGS -->
+  <div class="pnl" id="pnl-settings">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <span class="pnl-title">Settings</span>
+      <button onclick="resetAll()" style="font-size:11px;color:var(--accent);background:none;border:none;cursor:pointer">Reset All</button>
+    </div>
+    <div class="lbtns">
+      <button class="lbtn on" onclick="setLayout('full',this)">Full</button>
+      <button class="lbtn" onclick="setLayout('full-left',this)">Full-Left</button>
+      <button class="lbtn" onclick="setLayout('third',this)">Third</button>
+      <button class="lbtn" onclick="setLayout('asl',this)">ASL</button>
+    </div>
+    <div style="font-size:11px;color:var(--muted);margin-bottom:6px;font-weight:600;text-transform:uppercase;letter-spacing:.06em">Colour</div>
+    <div class="ctabs">
+      <button class="ctab on" onclick="setCtab('bg',this)">Background</button>
+      <button class="ctab" onclick="setCtab('ar',this)">Arabic</button>
+      <button class="ctab" onclick="setCtab('en',this)">Translation</button>
+    </div>
+    <div class="swatches" id="swatches"></div>
+    <hr class="dv"/>
+    <div class="sec"><input type="checkbox" id="ckar" checked onchange="toggleAr(this.checked)"/><label for="ckar">Arabic</label></div>
+    <div class="row"><span>Font Size</span><div class="szc"><button class="szb" onclick="adjAr(-2)">−</button><span class="szv" id="arszl">30px</span><button class="szb" onclick="adjAr(2)">+</button></div></div>
+    <div class="slr"><span>Line Spacing</span><input type="range" min="1" max="3" step="0.05" value="1.8" id="arlhsl" oninput="setArLh(this.value)"/><span class="slv" id="arlhl">1.80x</span></div>
+    <div class="row"><span>Font Style</span><select onchange="setArFont(this.value)"><option value="Scheherazade New">Scheherazade</option><option value="Amiri">Amiri</option><option value="serif">System Serif</option></select></div>
+    <hr class="dv"/>
+    <div class="sec"><input type="checkbox" id="cken" checked onchange="toggleEn(this.checked)"/><label for="cken">English</label></div>
+    <div class="row"><span>Font Size</span><div class="szc"><button class="szb" onclick="adjEn(-2)">−</button><span class="szv" id="enszl">22px</span><button class="szb" onclick="adjEn(2)">+</button></div></div>
+    <div class="slr"><span>Line Spacing</span><input type="range" min="1" max="3" step="0.05" value="1.5" id="enlhsl" oninput="setEnLh(this.value)"/><span class="slv" id="enlhl">1.50x</span></div>
+  </div>
+
+  <!-- SELECTOR -->
+  <div class="pnl" id="pnl-sel">
+    <div class="pnl-title">Select Hadith</div>
+    <div class="mtabs">
+      <button class="mtab on" onclick="setMode('browse',this)">Browse</button>
+      <button class="mtab" onclick="setMode('search',this)">Search</button>
+    </div>
+
+    <!-- BROWSE -->
+    <div id="mbrowse">
+      <select class="sel" id="booksel" onchange="onBookChange()">
+        <option value="">Select a Collection</option>
+        <option value="Al-Kāfi">Al-Kāfi (14,242 narrations)</option>
+        <option value="Man Lā Yaḥḍuruh al-Faqīh">Man Lā Yaḥḍuruh al-Faqīh (6,379)</option>
+        <option value="Nahj al-Balāgha">Nahj al-Balāgha (2,260)</option>
+        <option value="Al-Amālī">Al-Amālī (1,469)</option>
+        <option value="Thawāb al-Aʿmāl wa ʿiqāb al-Aʿmāl">Thawāb al-Aʿmāl (1,106)</option>
+        <option value="Al-Khiṣāl">Al-Khiṣāl (1,281)</option>
+        <option value="ʿUyūn akhbār al-Riḍā">ʿUyūn akhbār al-Riḍā (951)</option>
+        <option value="Maʿānī al-ʾAkhbār">Maʿānī al-ʾAkhbār (829)</option>
+        <option value="Kāmil al-Ziyārāt">Kāmil al-Ziyārāt (750)</option>
+        <option value="Al-Tawḥīd">Al-Tawḥīd (574)</option>
+        <option value="Muʿjam al-Aḥādīth al-Muʿtabara">Muʿjam al-Aḥādīth al-Muʿtabara (555)</option>
+        <option value="Kitāb al-Ghayba">Kitāb al-Ghayba (1,241)</option>
+        <option value="Kitāb al-Zuhd">Kitāb al-Zuhd (290)</option>
+        <option value="Kitāb al-Ḍuʿafāʾ">Kitāb al-Ḍuʿafāʾ (226)</option>
+        <option value="Kitāb al-Muʾmin">Kitāb al-Muʾmin (201)</option>
+        <option value="Risālat al-Ḥuqūq">Risālat al-Ḥuqūq (49)</option>
+        <option value="Faḍaʾil al-Shīʿa">Faḍaʾil al-Shīʿa (45)</option>
+        <option value="Ṣifāt al-Shīʿa">Ṣifāt al-Shīʿa (71)</option>
+      </select>
+      <input type="number" class="sel" id="numsel" min="1" value="1" placeholder="Position #" style="cursor:text"/>
+      <button class="bgo bteal" onclick="loadHadith()">Load Hadith</button>
+      <button class="bgo bgreen" onclick="openPresent()">Present now</button>
+    </div>
+
+    <!-- SEARCH -->
+    <div id="msearch" style="display:none">
+      <div style="display:flex;gap:6px;margin-bottom:8px">
+        <input class="sin" id="sinput" placeholder="Search hadiths..." onkeydown="if(event.key==='Enter')doSearch()"/>
+        <button class="sgo" onclick="doSearch()">Go</button>
+      </div>
+      <div class="res" id="sres"></div>
+      <button class="bgo bgreen" style="margin-top:6px" onclick="openPresent()">Present now</button>
+    </div>
+
+    <!-- PLAYLIST -->
+    <div class="plhd">&#9776; Playlist</div>
+    <div class="plist" id="plist"><div style="font-size:11px;color:var(--muted);font-style:italic">No items in playlist</div></div>
+    <button onclick="addPl()" style="margin-top:6px;width:100%;padding:6px;background:transparent;border:1px solid var(--border);border-radius:5px;color:var(--text);font-size:12px;font-family:inherit;cursor:pointer" onmouseover="this.style.borderColor='var(--accent)';this.style.color='var(--accent)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--text)'">+ Add to Playlist</button>
+  </div>
+
+  <!-- SHORTCUTS -->
+  <div class="pnl" id="pnl-sc">
+    <div class="pnl-title">Keyboard Shortcuts</div>
+    <div class="scg">General</div>
+    <div class="scr"><span class="scl">Load Hadith</span><div class="ks"><kbd class="k">Enter</kbd></div></div>
+    <div class="scr"><span class="scl">Next</span><div class="ks"><kbd class="k">→</kbd></div></div>
+    <div class="scr"><span class="scl">Previous</span><div class="ks"><kbd class="k">←</kbd></div></div>
+    <div class="scr"><span class="scl">Present / Exit</span><div class="ks"><kbd class="k">P</kbd></div></div>
+    <div class="scr"><span class="scl">Exit Present</span><div class="ks"><kbd class="k">Esc</kbd></div></div>
+    <div class="scr"><span class="scl">Add to Playlist</span><div class="ks"><kbd class="k">A</kbd></div></div>
+    <hr class="dv"/>
+    <div class="scg">Font Sizes</div>
+    <div class="scr"><span class="scl">Arabic +</span><div class="ks"><kbd class="k">Alt</kbd><span class="kp">+</span><kbd class="k">Q</kbd></div></div>
+    <div class="scr"><span class="scl">Arabic −</span><div class="ks"><kbd class="k">Alt</kbd><span class="kp">+</span><kbd class="k">W</kbd></div></div>
+    <div class="scr"><span class="scl">English +</span><div class="ks"><kbd class="k">Alt</kbd><span class="kp">+</span><kbd class="k">E</kbd></div></div>
+    <div class="scr"><span class="scl">English −</span><div class="ks"><kbd class="k">Alt</kbd><span class="kp">+</span><kbd class="k">R</kbd></div></div>
+  </div>
+
+</div>
+
+<!-- DISPLAY -->
+<div id="display">
+  <button class="nav" id="nprev" onclick="navigate(-1)">&#8592;</button>
+  <div class="peek" id="pprev"><div class="pkn" id="ppn"></div><div class="pkt" id="ppt">Previous hadith</div></div>
+  <button class="nav" id="nnext" onclick="navigate(1)">&#8594;</button>
+  <div class="peek" id="pnext"><div class="pkn" id="pnn"></div><div class="pkt" id="pnt">Next hadith</div></div>
+  <div id="hwrap">
+    <div class="st"><div class="sticon">&#9788;</div><div>Select a collection, enter a position number (1, 2, 3…), then click <strong>Load Hadith</strong></div></div>
+  </div>
+</div>
+
+<div id="bbar"><span id="bbl">-</span><span id="bbr">-</span></div>
+
+<script>
+// ════════════════════════════════════════
+// API — hadith.academyofislam.com (Shia hadith database)
+// /v1/narrations?q=book:"BOOKNAME"&page=N&per_page=1&sort_fields=volume:asc,number:asc
+// ════════════════════════════════════════
+const API = 'https://hadith.academyofislam.com/v1/narrations';
+
+const BOOKS = {
+  'Al-Kāfi':                              14242,
+  'Man Lā Yaḥḍuruh al-Faqīh':            6379,
+  'Nahj al-Balāgha':                      2260,
+  'Al-Amālī':                             1469,
+  'Thawāb al-Aʿmāl wa ʿiqāb al-Aʿmāl':  1106,
+  'Al-Khiṣāl':                           1281,
+  'ʿUyūn akhbār al-Riḍā':               951,
+  'Maʿānī al-ʾAkhbār':                   829,
+  'Kāmil al-Ziyārāt':                    750,
+  'Al-Tawḥīd':                           574,
+  'Muʿjam al-Aḥādīth al-Muʿtabara':     555,
+  'Kitāb al-Ghayba':                      1241,
+  'Kitāb al-Zuhd':                        290,
+  'Kitāb al-Ḍuʿafāʾ':                   226,
+  'Kitāb al-Muʾmin':                      201,
+  'Risālat al-Ḥuqūq':                    49,
+  'Faḍaʾil al-Shīʿa':                    45,
+  'Ṣifāt al-Shīʿa':                      71,
+};
+
+const COLORS = {
+  bg: ['#0f0f0f','#111827','#0d1117','#1a1a2e','#0a1628','#1a0a0a','#f5f0e8','#ffffff'],
+  ar: ['#ffffff','#f5e6c8','#e8d5a0','#c8f0e0','#b8d8f8','#ffd700','#f5b8d0','#d4c8f8'],
+  en: ['#cccccc','#e0e0e0','#aaaaaa','#b0d8c0','#a8c8e8','#e8d0a0','#d0b8e8','#999999'],
+};
+
+let S = {
+  h: null, book:'', num:1,
+  playlist:[], plIdx:-1,
+  mode:'browse', searchRes:[],
+  arSz:30, enSz:22,
+};
+
+// ════════════════════════════════════════
+// INIT
+// ════════════════════════════════════════
+window.addEventListener('DOMContentLoaded', () => {
+  renderSwatches('bg');
+  buildNumSel('Al-Kāfi');
+  document.getElementById('booksel').value = 'Al-Kāfi';
+});
+
+// ════════════════════════════════════════
+// FETCH — academyofislam.com Shia hadith API
+// Tries direct first; if CORS blocks it falls back to allorigins proxy
+// ════════════════════════════════════════
+async function apiFetch(url) {
+  // Try direct (works if served from a real domain or CORS is open)
+  try {
+    const r = await fetch(url);
+    if (r.ok) return r.json();
+  } catch(e) { /* likely CORS — fall through to proxy */ }
+  // Fallback: allorigins.win CORS proxy
+  const proxy = `https://api.allorigins.win/get?url=${encodeURIComponent(url)}`;
+  const pr = await fetch(proxy);
+  if (!pr.ok) throw new Error(`Proxy error ${pr.status}`);
+  const pd = await pr.json();
+  if (!pd.contents) throw new Error('Empty proxy response');
+  return JSON.parse(pd.contents);
+}
+
+async function getHadith(bookName, page) {
+  const url = `${API}?q=${encodeURIComponent(`book:"${bookName}"`)}&page=${page}&per_page=1&sort_fields=${encodeURIComponent('volume:asc,part:asc,number:asc')}`;
+  const data = await apiFetch(url);
+  const h = data.collection && data.collection[0];
+  if (!h) throw new Error('No hadith found at this position');
+  const meta = [];
+  if (h.volume) meta.push(`Vol. ${h.volume}`);
+  if (h.part && h.part !== h.volume) meta.push(`Part: ${h.part}`);
+  if (h.chapter) meta.push(`Ch: ${h.chapter}`);
+  if (h.number) meta.push(`#${h.number}`);
+  const ref = `${h.book}${meta.length?' · '+meta.join(' · '):''}`;
+  return {ar: h.arabic||'', en: h.english||'', num: page, book: bookName, ref, source: h.source||'', id: h._id||''};
+}
+
+// ════════════════════════════════════════
+// LOAD
+// ════════════════════════════════════════
+async function loadHadith() {
+  const book = document.getElementById('booksel').value;
+  const num  = parseInt(document.getElementById('numsel').value) || 1;
+  if (!book) { alert('Please select a collection first.'); return; }
+  S.book = book; S.num = num;
+  showWrap(`<div class="st"><div class="sticon">⏳</div><div>Loading from database…</div></div>`);
+  try {
+    const h = await getHadith(book, num);
+    if (h.ar || h.en) { S.h = h; render(h); }
+    else showWrap(`<div class="st"><div class="sticon">⚠️</div><div>No text found for Hadith #${num}. Try a different number.</div></div>`);
+  } catch(e) {
+    showWrap(`<div class="st"><div class="sticon">⚠️</div><div>Could not load hadith.</div><div class="er">${e.message}</div></div>`);
+  }
+}
+
+// ════════════════════════════════════════
+// SEARCH — uses academyofislam.com API
+// ════════════════════════════════════════
+async function doSearch() {
+  const q = document.getElementById('sinput').value.trim();
+  if (!q) return;
+  const book = document.getElementById('booksel').value;
+  const el = document.getElementById('sres');
+  el.innerHTML = `<div style="font-size:11px;color:var(--muted)">Searching${book?' '+book:''}…</div>`;
+  try {
+    const bookFilter = book ? ` book:"${book}"` : '';
+    const url = `${API}?q=${encodeURIComponent(q+bookFilter)}&page=1&per_page=10&match_mode=flexible`;
+    const data = await apiFetch(url);
+    S.searchRes = data.collection || [];
+    if (!S.searchRes.length) { el.innerHTML=`<div style="font-size:11px;color:var(--muted)">No results found.</div>`; return; }
+    el.innerHTML = S.searchRes.map((h,i)=>`
+      <div class="ri" onclick="pickSearch(${i})">
+        <div class="rt">${h.book} · #${h.number}</div>
+        <div class="rb">${(h.english||h.arabic||'').slice(0,120)}…</div>
+      </div>`).join('');
+  } catch(e) {
+    el.innerHTML = `<div style="font-size:11px;color:#e55">${e.message}</div>`;
+  }
+}
+
+async function pickSearch(i) {
+  const h = S.searchRes[i]; if(!h) return;
+  document.querySelectorAll('#sres .ri').forEach((el,j)=>el.classList.toggle('on',j===i));
+  const meta = [];
+  if (h.volume) meta.push(`Vol. ${h.volume}`);
+  if (h.chapter) meta.push(`Ch: ${h.chapter}`);
+  if (h.number) meta.push(`#${h.number}`);
+  const hadith = {ar:h.arabic||'', en:h.english||'', num:i+1, book:h.book, ref:`${h.book}${meta.length?' · '+meta.join(' · '):''}`, source:h.source||'', id:h._id||''};
+  S.h=hadith; S.book=h.book;
+  render(hadith);
+}
+
+// ════════════════════════════════════════
+// RENDER
+// ════════════════════════════════════════
+function render(h) {
+  showWrap(`
+    <div class="hmeta">${h.ref}${h.source?' <span style="color:var(--accent);font-size:11px">('+h.source+')</span>':''}</div>
+    ${h.ar ? `<div id="har">${h.ar}</div>` : ''}
+    ${h.en ? `<div id="hen">${h.en}</div>` : ''}
+    ${!h.ar&&!h.en?'<div class="st"><div>Text fields empty for this record.</div></div>':''}
+  `);
+  const max = BOOKS[S.book] || '?';
+  document.getElementById('bbl').textContent = S.book || '-';
+  document.getElementById('bbr').textContent = `${S.num} / ${max}`;
+  document.getElementById('ppn').textContent = `${S.book} position ${S.num-1}`;
+  document.getElementById('pnn').textContent = `${S.book} position ${S.num+1}`;
+}
+
+function showWrap(html) { document.getElementById('hwrap').innerHTML = html; }
+
+// ════════════════════════════════════════
+// NAVIGATION
+// ════════════════════════════════════════
+function navigate(dir) {
+  if (S.plIdx>=0 && S.playlist.length) {
+    S.plIdx = Math.max(0, Math.min(S.playlist.length-1, S.plIdx+dir));
+    const it = S.playlist[S.plIdx];
+    S.h=it.h; S.book=it.h.book; S.num=it.h.num;
+    render(it.h); renderPl(); return;
+  }
+  const max = BOOKS[S.book] || 9999;
+  S.num = Math.max(1, Math.min(max, S.num + dir));
+  setNumSel(S.num);
+  loadHadith();
+}
+
+// ════════════════════════════════════════
+// PLAYLIST
+// ════════════════════════════════════════
+function addPl() {
+  if (!S.h) return;
+  S.playlist.push({h:S.h, label:`${S.book} #${S.num}`});
+  if (S.plIdx<0) S.plIdx=0;
+  renderPl();
+}
+function renderPl() {
+  const el = document.getElementById('plist');
+  if (!S.playlist.length) { el.innerHTML='<div style="font-size:11px;color:var(--muted);font-style:italic">No items in playlist</div>'; return; }
+  el.innerHTML = S.playlist.map((it,i)=>`
+    <div class="pli ${i===S.plIdx?'cur':''}" onclick="jumpPl(${i})">
+      <span>${it.label}</span>
+      <button class="plrm" onclick="event.stopPropagation();removePl(${i})">×</button>
+    </div>`).join('');
+}
+function jumpPl(i) { S.plIdx=i; const it=S.playlist[i]; S.h=it.h; S.book=it.h.book; S.num=it.h.num; render(it.h); renderPl(); }
+function removePl(i) { S.playlist.splice(i,1); if(S.plIdx>=S.playlist.length)S.plIdx=S.playlist.length-1; renderPl(); }
+
+// ════════════════════════════════════════
+// PRESENT
+// ════════════════════════════════════════
+function openPresent() {
+  if (!S.h) return;
+  document.getElementById('par').textContent  = S.h.ar||'';
+  document.getElementById('pen').textContent  = S.h.en||'';
+  document.getElementById('pmeta').textContent = S.h.ref;
+  const ov = document.getElementById('present');
+  ov.classList.add('on'); ov.focus();
+}
+function closePresent() { document.getElementById('present').classList.remove('on'); }
+
+// ════════════════════════════════════════
+// KEYBOARD
+// ════════════════════════════════════════
+document.addEventListener('keydown', e => {
+  if (e.key==='Escape') { closePresent(); return; }
+  if (['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)) return;
+  if (e.altKey) {
+    const k=e.key.toLowerCase();
+    if(k==='q'){adjAr(2);e.preventDefault();}
+    if(k==='w'){adjAr(-2);e.preventDefault();}
+    if(k==='e'){adjEn(2);e.preventDefault();}
+    if(k==='r'){adjEn(-2);e.preventDefault();}
+    return;
+  }
+  switch(e.key) {
+    case 'ArrowRight': navigate(1); break;
+    case 'ArrowLeft':  navigate(-1); break;
+    case 'Enter': S.mode==='browse'?loadHadith():doSearch(); break;
+    case 'p': case 'P': document.getElementById('present').classList.contains('on')?closePresent():openPresent(); break;
+    case 'a': case 'A': addPl(); break;
+  }
+});
+document.getElementById('present').addEventListener('keydown', e=>{
+  if(e.key==='Escape'){closePresent();e.stopPropagation();}
+});
+
+// ════════════════════════════════════════
+// SETTINGS
+// ════════════════════════════════════════
+function setLayout(n,btn){document.body.className='layout-'+n;document.querySelectorAll('.lbtn').forEach(b=>b.classList.remove('on'));btn.classList.add('on');}
+function setMode(m,btn){S.mode=m;document.querySelectorAll('.mtab').forEach(b=>b.classList.remove('on'));btn.classList.add('on');document.getElementById('mbrowse').style.display=m==='browse'?'':'none';document.getElementById('msearch').style.display=m==='search'?'':'none';}
+function adjAr(d){S.arSz=Math.max(14,Math.min(80,S.arSz+d));document.documentElement.style.setProperty('--ar-sz',S.arSz+'px');document.getElementById('arszl').textContent=S.arSz+'px';}
+function adjEn(d){S.enSz=Math.max(10,Math.min(56,S.enSz+d));document.documentElement.style.setProperty('--en-sz',S.enSz+'px');document.getElementById('enszl').textContent=S.enSz+'px';}
+function setArLh(v){document.documentElement.style.setProperty('--ar-lh',v);document.getElementById('arlhl').textContent=parseFloat(v).toFixed(2)+'x';}
+function setEnLh(v){document.documentElement.style.setProperty('--en-lh',v);document.getElementById('enlhl').textContent=parseFloat(v).toFixed(2)+'x';}
+function setArFont(f){document.documentElement.style.setProperty('--ar-font',`'${f}',serif`);}
+function toggleAr(on){const el=document.getElementById('har');if(el)el.style.visibility=on?'visible':'hidden';}
+function toggleEn(on){const el=document.getElementById('hen');if(el)el.style.visibility=on?'visible':'hidden';}
+function setCtab(tab,btn){document.querySelectorAll('.ctab').forEach(b=>b.classList.remove('on'));btn.classList.add('on');renderSwatches(tab);}
+function renderSwatches(tab){document.getElementById('swatches').innerHTML=COLORS[tab].map(c=>`<div class="sw" style="background:${c}" onclick="applyColor('${tab}','${c}',this)" title="${c}"></div>`).join('');}
+function applyColor(tab,c,el){
+  document.querySelectorAll('.sw').forEach(s=>s.classList.remove('on'));el.classList.add('on');
+  if(tab==='bg'){const d=isDark(c);document.documentElement.style.setProperty('--bg',c);document.documentElement.style.setProperty('--panel',shade(c,d?18:-18));document.documentElement.style.setProperty('--border',shade(c,d?30:-30));document.documentElement.style.setProperty('--text',d?'#e0e0e0':'#1a1a1a');document.documentElement.style.setProperty('--muted',d?'#777':'#888');}
+  else if(tab==='ar')document.documentElement.style.setProperty('--ar-col',c);
+  else document.documentElement.style.setProperty('--en-col',c);
+}
+function isDark(h){const c=h.replace('#','');if(c.length<6)return true;return(parseInt(c.slice(0,2),16)*299+parseInt(c.slice(2,4),16)*587+parseInt(c.slice(4,6),16)*114)/1000<128;}
+function shade(h,a){const c=h.replace('#','');if(c.length<6)return h;return'#'+[0,2,4].map(i=>Math.max(0,Math.min(255,parseInt(c.slice(i,i+2),16)+a)).toString(16).padStart(2,'0')).join('');}
+function resetAll(){
+  S.arSz=30;S.enSz=22;
+  ['--ar-sz','--en-sz','--ar-lh','--en-lh','--ar-font','--bg','--panel','--border','--text','--muted','--ar-col','--en-col'].forEach(p=>document.documentElement.style.removeProperty(p));
+  document.getElementById('arszl').textContent='30px';document.getElementById('enszl').textContent='22px';
+  document.getElementById('arlhsl').value=1.8;document.getElementById('arlhl').textContent='1.80x';
+  document.getElementById('enlhsl').value=1.5;document.getElementById('enlhl').textContent='1.50x';
+  renderSwatches('bg');
+}
+
+// ════════════════════════════════════════
+// SELECTORS
+// ════════════════════════════════════════
+function onBookChange(){
+  const b=document.getElementById('booksel').value;
+  if(b) buildNumSel(b);
+}
+function buildNumSel(book){
+  const max=BOOKS[book]||500;
+  const inp=document.getElementById('numsel');
+  inp.max=max; inp.value=1;
+  inp.placeholder=`1 – ${max.toLocaleString()}`;
+}
+function setNumSel(n){
+  document.getElementById('numsel').value=n;
+}
+</script>
+</body>
+</html>
